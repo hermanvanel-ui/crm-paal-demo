@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM PAAL — Carte de prospection</title>
+<link rel="stylesheet" href="libs/leaflet.css">
+<link rel="stylesheet" href="libs/MarkerCluster.css">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root{
+    --bg:#F1F0EC; --card:#FFFFFF; --ink:#141518; --slate:#3B3F47; --mut:#5E646E; --mut2:#9AA0A6;
+    --line:#E4E2DD; --line2:#D5D2CC; --hairInk:#141518;
+    --red:#D41217; --red-press:#AE0E12; --red-tint:#FBE9E9;
+    --rouge:#D41217; --rouge-vif:#D41217;            /* alias utilisés par le JS */
+    --tiede:#3B3F47; --froid:#A6A29B; --client:#26282D; --ok:#141518;
+    --glow:rgba(212,18,23,.14);
+    --shadow:0 1px 3px rgba(20,20,20,.10),0 1px 2px -1px rgba(20,20,20,.10);
+    --sans:'Archivo',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+  .mono{font-family:var(--mono)}
+  .eyebrow{font-family:var(--mono);font-size:10.5px;font-weight:500;text-transform:uppercase;letter-spacing:.14em;color:var(--mut)}
+
+  header{position:fixed;top:0;left:0;right:0;height:58px;z-index:1000;display:flex;align-items:center;gap:18px;
+    padding:0 22px;background:var(--card);border-bottom:1px solid var(--line)}
+  .logo{font-weight:700;font-size:19px;letter-spacing:.14em;display:flex;align-items:center;gap:9px;color:var(--ink)}
+  .logo .p{width:9px;height:9px;background:var(--red);transform:rotate(45deg)}
+  .sub{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.13em;color:var(--mut)}
+  .search{margin-left:6px;position:relative}
+  .search input{background:var(--bg);border:1px solid var(--line2);border-radius:8px;color:var(--ink);padding:8px 12px 8px 28px;font-size:13px;width:210px;font-family:var(--sans)}
+  .search input::placeholder{color:var(--mut2)}
+  .search input:focus{outline:none;border-color:var(--ink);background:var(--card);width:250px}
+  .search .ico{position:absolute;left:9px;top:7px;color:var(--mut);font-size:14px;font-family:var(--mono)}
+  .search .res{position:absolute;top:38px;left:0;right:0;background:var(--card);border:1px solid var(--line2);border-radius:8px;max-height:280px;overflow:auto;display:none;z-index:20;box-shadow:var(--shadow)}
+  .search .res b{display:block;padding:8px 12px;font-size:12.5px;cursor:pointer;font-weight:500;border-bottom:1px solid var(--line)}
+  .search .res b:last-child{border-bottom:none}
+  .search .res b:hover{background:var(--bg);color:var(--red)}
+  .search .res b span{color:var(--mut);font-size:11px;font-family:var(--mono)}
+  .kpis{margin-left:auto;display:flex;align-items:center;gap:22px}
+  .kpi{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+  .kpi .n{font-weight:600;font-size:20px;letter-spacing:-.01em} .kpi .n.c{color:var(--ink)} .kpi .n.p{color:var(--red)}
+  .kpi .l{font-family:var(--mono);font-size:9.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.12em;margin-top:4px}
+  .toggle{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);cursor:pointer;user-select:none;border:1px solid var(--line2);padding:7px 11px;border-radius:8px}
+  .toggle.on{color:var(--red);border-color:var(--red)}
+  .mode{font-family:var(--mono);font-size:9.5px;padding:5px 9px;border-radius:8px;border:1px solid var(--line2);color:var(--mut);text-transform:uppercase;letter-spacing:.1em}
+  .mode.ia{border-color:var(--ink);color:var(--ink)}
+
+  #map{position:fixed;inset:58px 0 0 0;background:var(--bg)}
+  .leaflet-container{background:#EDEBE6}
+  .leaflet-control-attribution{background:rgba(255,255,255,.7)!important;color:#999!important;font-size:9px!important}
+  .leaflet-bar a{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line2)!important}
+  .mk{width:var(--sz);height:var(--sz);border-radius:50%;border:1.5px solid var(--card);box-shadow:0 1px 3px rgba(20,20,20,.35)}
+  .mk.prospect{background:var(--red)}
+  .mk.client{background:var(--client)}
+  .mk.histo{box-shadow:0 0 0 2px var(--ink),0 1px 3px rgba(20,20,20,.35)}
+  .mk.approx{background:transparent!important;border:2px dashed var(--red);box-shadow:none}
+  .mk.client.approx{border-color:var(--client)}
+  .mk.sel{box-shadow:0 0 0 3px rgba(212,18,23,.28),0 1px 3px rgba(20,20,20,.4)}
+  .cl{width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-weight:600;font-size:13px;border:2px solid var(--card);box-shadow:var(--shadow)}
+
+  .legend{position:fixed;left:16px;bottom:16px;z-index:800;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;box-shadow:var(--shadow)}
+  .legend .t{margin-bottom:9px}
+  .legend .row{display:flex;align-items:center;gap:9px;margin:5px 0;font-size:12px;color:var(--slate)}
+  .legend .dot{width:10px;height:10px;border-radius:50%} .dp{background:var(--red)} .dc{background:var(--client)}
+
+  .ctrl{position:fixed;left:16px;top:74px;z-index:800;width:238px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 150px)}
+  .card2{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:13px 14px;box-shadow:var(--shadow)}
+  .card2 .h{margin-bottom:11px;display:flex;align-items:center;gap:6px}
+  .card2 .h .n{margin-left:auto;font-family:var(--mono);color:var(--red);font-size:10.5px;letter-spacing:.08em}
+  .seg{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;margin-bottom:11px}
+  .seg button{flex:1;background:var(--card);border:none;border-right:1px solid var(--line2);color:var(--mut);padding:7px 4px;font-size:10.5px;cursor:pointer;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+  .seg button:last-child{border-right:none}
+  .seg button.on{background:var(--red);color:#fff}
+  .fil-row{display:flex;align-items:center;gap:9px;font-size:12px;margin:10px 0 4px;color:var(--slate)}
+  .fil-row span{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+  .fil-row select{flex:1;background:var(--bg);border:1px solid var(--line2);border-radius:8px;color:var(--ink);padding:6px 8px;font-size:12px;font-family:var(--sans)}
+  .chk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--slate);cursor:pointer;margin-top:8px}
+  .chk input{accent-color:var(--red)}
+  .shown{font-family:var(--mono);font-size:10.5px;color:var(--mut);text-align:center;margin-top:9px;letter-spacing:.03em}
+  .plan-list{overflow-y:auto;max-height:36vh}
+  .plan-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+  .plan-item .rank{font-family:var(--mono);font-weight:600;font-size:12px;color:var(--red);width:16px;flex:none}
+  .plan-item .pn{font-size:12px;font-weight:500;line-height:1.15;color:var(--ink)} .plan-item .pv{font-family:var(--mono);font-size:9.5px;color:var(--mut);letter-spacing:.04em}
+  .plan-item:hover .pn{color:var(--red)}
+  .plan-item .sc{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--slate)}
+
+  #drawer{position:fixed;top:58px;right:0;bottom:0;width:416px;max-width:94vw;z-index:900;background:var(--card);border-left:1px solid var(--line);
+    transform:translateX(102%);transition:transform .4s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(20,20,20,.08)}
+  #drawer.open{transform:none}
+  .dh{padding:20px 22px 15px;border-bottom:1px solid var(--line);position:relative}
+  .dx{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--mut);font-size:16px;cursor:pointer;font-family:var(--mono)}
+  .dx:hover{color:var(--ink)}
+  .pnom{font-weight:600;font-size:19px;padding-right:24px;line-height:1.2;letter-spacing:-.01em}
+  .pmeta{font-family:var(--mono);font-size:11px;color:var(--mut);margin-top:5px;text-transform:uppercase;letter-spacing:.06em}
+  .ptype{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;font-weight:500;padding:4px 10px;border-radius:8px;margin-top:12px;text-transform:uppercase;letter-spacing:.06em}
+  .t-prospect{color:var(--red);border:1px solid var(--red)}
+  .t-client{color:var(--ink);border:1px solid var(--line2)}
+  .db{padding:18px 22px;overflow-y:auto;flex:1}
+  .coords{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:12.5px;margin-bottom:4px}
+  .coords .k{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut2);padding-top:1px}
+  .coords .v{color:var(--slate)}
+  .sec{display:flex;align-items:center;gap:8px;margin:22px 0 12px;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink);padding-bottom:7px;border-bottom:1px solid var(--line)}
+  .sec .num{color:var(--red)}
+  .scoreblk{display:flex;gap:16px;align-items:center}
+  .ring-wrap{position:relative;width:82px;height:82px;flex:none}.ring-wrap svg{transform:rotate(-90deg)}
+  .ring-wrap .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring-wrap .v{font-weight:600;font-size:24px}.ring-wrap .s{font-family:var(--mono);font-size:8.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;margin-top:2px}
+  .lib{font-size:12.5px;color:var(--mut);line-height:1.5}.lib b{color:var(--ink);font-weight:600}
+  .fac{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:12px}
+  .fac .l{flex:1;color:var(--slate)}.fac .bar{width:66px;height:5px;background:var(--line);border-radius:0;overflow:hidden}
+  .fac .bar i{display:block;height:100%;background:var(--red);width:0;transition:width .8s cubic-bezier(.16,1,.3,1)}
+  .fac .v{font-family:var(--mono);font-weight:500;color:var(--red);width:30px;text-align:right;font-size:11.5px}
+
+  .ech{border-left:1px solid var(--line2);padding-left:14px;margin-left:3px}
+  .ech .item{position:relative;padding:8px 0}
+  .ech .item:before{content:"";position:absolute;left:-18px;top:12px;width:7px;height:7px;border-radius:50%;background:var(--red);border:2px solid var(--card)}
+  .ech .d{font-family:var(--mono);font-size:10px;color:var(--mut2);letter-spacing:.04em}
+  .ech .c{font-family:var(--mono);font-size:10px;color:var(--red);font-weight:500;text-transform:uppercase;letter-spacing:.06em;margin-left:8px}
+  .ech .n{font-size:12.5px;color:var(--slate);margin-top:3px;line-height:1.45}
+  .ech-empty{font-size:12.5px;color:var(--mut2);padding:4px 0}
+  .addform{display:flex;gap:7px;margin-top:13px}
+  .addform select,.addform input{background:var(--bg);border:1px solid var(--line2);border-radius:8px;color:var(--ink);padding:8px 10px;font-size:12.5px;font-family:var(--sans)}
+  .addform select{flex:none;width:90px}.addform input{flex:1}
+  .addform input:focus,.addform select:focus{outline:none;border-color:var(--ink)}
+  .addform button{background:var(--ink);border:none;color:#fff;border-radius:8px;padding:0 13px;cursor:pointer;font-weight:600;font-size:15px}
+  .addform button:hover{background:#000}
+
+  .mailcard{background:var(--bg);border:1px solid var(--line);border-left:2px solid var(--red);border-radius:0 8px 8px 0;overflow:hidden}
+  .mailcard .obj{padding:12px 14px 4px;font-weight:600;font-size:13px}
+  .mailcard .corps{padding:0 14px 13px;font-size:12.5px;line-height:1.55;color:var(--slate);white-space:pre-wrap}
+  .cursor{display:inline-block;width:6px;height:13px;background:var(--red);vertical-align:middle;animation:bl .8s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+  .action{border:1px solid var(--line);border-left:2px solid var(--ink);border-radius:0 8px 8px 0;padding:11px 13px;font-size:12.5px;color:var(--slate);margin-top:11px}
+  .action b{color:var(--ink)}
+  .valrow{margin-top:11px;display:flex;flex-direction:column;gap:9px}
+  .valnote{font-family:var(--mono);font-size:10px;color:var(--red);letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+  .valnote:before{content:"";width:6px;height:6px;background:var(--red);border-radius:50%;flex:none}
+  .valbtns{display:flex;gap:8px}
+  .vbtn{flex:1;border:none;border-radius:8px;padding:10px;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;background:var(--red);color:#fff}
+  .vbtn:hover{background:var(--red-press)}
+  .vbtn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line2);flex:0 0 auto;padding:10px 14px}
+  .vbtn.ghost:hover{border-color:var(--ink)}
+  .valdone{font-family:var(--mono);font-size:10.5px;color:var(--ink);letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:8px;padding:4px 0}
+  .valdone b{color:var(--ink)}
+  .mailcard .corps[contenteditable="true"]{outline:1px dashed var(--red);outline-offset:4px;background:var(--card)}
+  .df{padding:15px 22px;border-top:1px solid var(--line)}
+  .btn{width:100%;background:var(--red);color:#fff;border:none;border-radius:8px;padding:14px;font-size:12.5px;font-weight:600;font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:var(--shadow);transition:background .15s}
+  .btn:hover{background:var(--red-press)}
+  .loading{position:fixed;inset:58px 0 0 0;display:flex;align-items:center;justify-content:center;z-index:700;color:var(--mut);font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:var(--bg)}
+  .spin{width:18px;height:18px;border:2px solid var(--line2);border-top-color:var(--red);border-radius:50%;animation:r .7s linear infinite;margin-right:12px}@keyframes r{to{transform:rotate(360deg)}}
+
+  #seq{position:fixed;inset:0;z-index:1500;background:rgba(30,30,28,.44);display:none;align-items:center;justify-content:center;padding:24px}
+  .seqbox{width:100%;max-width:600px;background:var(--card);border:1px solid var(--line2);border-radius:8px;overflow:hidden;box-shadow:0 20px 50px rgba(20,20,20,.25)}
+  .seqbox .sh{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px}
+  .seqbox .sh h3{font-family:var(--mono);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.1em}
+  .seqbox .sh .cb{color:var(--red);font-size:13px;font-weight:600;font-family:var(--sans)}.seqbox .sh .x{margin-left:auto;background:none;border:none;color:var(--mut);font-size:17px;cursor:pointer;font-family:var(--mono)}
+  .sqb{padding:22px 24px}.sqb .intro{font-size:12.5px;color:var(--mut);line-height:1.6;margin-bottom:22px}.sqb .intro b{color:var(--ink)}
+  .steps{position:relative}.steps:before{content:"";position:absolute;left:17px;top:8px;bottom:34px;width:1px;background:var(--line2)}
+  .step{position:relative;display:flex;gap:16px;align-items:flex-start;padding:11px 0;opacity:0;transform:translateX(-8px);transition:opacity .4s,transform .4s}
+  .step.on{opacity:1;transform:none}
+  .step .ic{width:34px;height:34px;border-radius:50%;background:var(--card);border:1px solid var(--line2);color:var(--mut);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex:none;z-index:1;transition:.3s;font-family:var(--mono)}
+  .step.on .ic{background:var(--red);color:#fff;border-color:var(--red)}
+  .step.stop.on .ic{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .step .j{font-family:var(--mono);font-size:10px;color:var(--mut2);font-weight:500;text-transform:uppercase;letter-spacing:.08em}.step.on .j{color:var(--red)}.step.stop.on .j{color:var(--ink)}
+  .step .lab{font-size:13.5px;font-weight:600;margin-top:2px}.step .ca{font-size:11.5px;color:var(--mut);margin-top:2px}
+  .sqf{margin-top:16px;padding:13px 15px;border:1px solid var(--line);border-left:2px solid var(--ink);border-radius:0 8px 8px 0;font-size:12.5px;color:var(--slate);display:flex;align-items:center;gap:11px;opacity:0;transition:opacity .5s}
+  .sqf.on{opacity:1}.sqf b{color:var(--ink)}.sqf .k{font-family:var(--mono);color:var(--ink);font-size:15px}
+  .sqf .bk{margin-left:auto;background:none;border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:8px 13px;cursor:pointer;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em}
+  .sqf .bk:hover{border-color:var(--red);color:var(--red)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="p"></span>PAAL</div>
+  <div class="sub">Carte de prospection</div>
+  <div class="search"><span class="ico">⌕</span><input id="q" placeholder="Chercher une entreprise…" autocomplete="off"><div class="res" id="qres"></div></div>
+  <div class="kpis">
+    <div class="kpi"><span class="n" id="k-tot">…</span><span class="l">entreprises</span></div>
+    <div class="kpi"><span class="n p" id="k-pro">…</span><span class="l">prospects</span></div>
+    <div class="kpi"><span class="n c" id="k-cli">…</span><span class="l">clients</span></div>
+    <div class="toggle" id="anon">Anonymiser</div>
+    <div class="mode" id="mode">…</div>
+  </div>
+</header>
+
+<div id="map"></div>
+<div class="loading" id="loading"><span class="spin"></span>Chargement de la carte</div>
+
+<div class="ctrl">
+  <div class="card2">
+    <div class="h"><span class="eyebrow">Filtres</span><span class="n" id="shownN"></span></div>
+    <div class="seg" id="segStatut">
+      <button data-v="tous" class="on">Tous</button>
+      <button data-v="Prospect">Prospects</button>
+      <button data-v="Client">Clients</button>
+    </div>
+    <div class="fil-row"><span>Dépt</span><select id="fDpt"><option value="tous">Tous</option></select></div>
+    <label class="chk"><input type="checkbox" id="fHisto"> Avec historique d'appels</label>
+    <label class="chk"><input type="checkbox" id="fRelancer"> À relancer (sans échange)</label>
+    <div class="shown" id="shownTxt"></div>
+  </div>
+  <div class="card2">
+    <div class="h"><span class="eyebrow">Plan du jour</span><span class="n">IA · top 10</span></div>
+    <div class="plan-list" id="planList"></div>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="t eyebrow">Statut</div>
+  <div class="row"><span class="dot dp"></span> Prospect — à conquérir</div>
+  <div class="row"><span class="dot dc"></span> Client — à fidéliser</div>
+  <div class="row"><span class="dot" style="border:2px dashed var(--red);background:transparent"></span> Appelé (position ≈ dépt)</div>
+</div>
+
+<aside id="drawer">
+  <div class="dh">
+    <button class="dx" id="dx">✕</button>
+    <div class="pnom" id="pnom"></div>
+    <div class="pmeta" id="pmeta"></div>
+    <div class="ptype" id="ptype"></div>
+  </div>
+  <div class="db">
+    <div class="coords" id="coords"></div>
+
+    <div class="sec"><span class="num">01</span> Priorité IA</div>
+    <div class="scoreblk">
+      <div class="ring-wrap"><svg width="82" height="82" viewBox="0 0 82 82">
+        <circle cx="41" cy="41" r="36" fill="none" stroke="var(--line)" stroke-width="6"/>
+        <circle id="arc" cx="41" cy="41" r="36" fill="none" stroke="var(--red)" stroke-width="6" stroke-linecap="butt" stroke-dasharray="226" stroke-dashoffset="226" style="transition:stroke-dashoffset 1s cubic-bezier(.16,1,.3,1),stroke .4s"/>
+      </svg><div class="mid"><span class="v mono" id="pscore">0</span><span class="s">score</span></div></div>
+      <div class="lib" id="pjust"></div>
+    </div>
+    <div id="facteurs" style="margin-top:14px"></div>
+
+    <div class="sec"><span class="num">02</span> Journal d'échanges</div>
+    <div class="ech" id="ech"></div>
+    <div class="addform">
+      <select id="ecanal"><option>Appel</option><option>Mail</option><option>RDV</option><option>Note</option></select>
+      <input id="enote" placeholder="Ajouter un échange…">
+      <button id="eadd">+</button>
+    </div>
+
+    <div class="sec"><span class="num">03</span> Relance — brouillon IA</div>
+    <div class="mailcard"><div class="obj" id="pobj"></div><div class="corps" id="pcorps"></div></div>
+    <div class="valrow" id="valrow"></div>
+    <div class="action" id="paction"></div>
+  </div>
+  <div class="df"><button class="btn" id="lancer">Lancer la séquence de relance →</button></div>
+</aside>
+
+<div id="seq">
+  <div class="seqbox">
+    <div class="sh"><h3>Séquence multicanal</h3><span class="cb" id="seqcb"></span><button class="x" id="seqx">✕</button></div>
+    <div class="sqb">
+      <div class="intro"><b>Chaque message part en brouillon — tu valides avant tout envoi.</b> L'IA déclenche les bons canaux, au bon rythme, et <b>s'arrête d'elle-même</b> dès que le prospect répond. Elle prépare ; l'humain garde la main.</div>
+      <div class="steps" id="steps"></div>
+      <div class="sqf" id="sqf"><span class="k">✓</span><span><b>Le prospect a répondu.</b> L'IA stoppe la séquence et te passe le relais.</span><button class="bk" id="seqback">Retour</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="libs/leaflet.js"></script>
+<script src="libs/leaflet.markercluster.js"></script>
+<script src="data.js"></script>
+<script>
+let PROS=[], MARK={}, current=null, anon=false;
+
+function todayFR(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();}
+function titre(s){return (s||'').toLowerCase().replace(/\b\p{L}/gu,c=>c.toUpperCase());}
+function lastEch(p){return (p.echanges&&p.echanges.length)?p.echanges[p.echanges.length-1]:null;}
+function localRelance(p){
+  if(REL[p.id]) return REL[p.id];
+  const contact=p.contact||''; const nom=titre(p.nom); const ville=p.ville?titre(p.ville):'';
+  const hello='Bonjour'+(contact?(' '+contact):'')+',';
+  const le=lastEch(p);
+  const suite=le?(' suite à notre dernier échange du '+le.date):'';
+  if(p.type==='Client'){
+    return {objet:'PAAL — on refait un point, '+nom+' ?',
+      corps:hello+'\n\nJe reviens vers vous'+suite+' pour '+nom+' : avez-vous des besoins à venir sur les stores et protections solaires sur lesquels PAAL pourrait vous accompagner ? Je peux préparer une offre ou caler un point rapide.\n\nUn créneau de 15 minutes cette semaine ?\n\nBien à vous,\n-- Herman, PAAL',
+      action: le?('Reprendre le fil : « '+ (le.note||'').slice(0,70).trim() +'… »'):'Appeler pour rebondir sur les besoins en cours (client connu).'};
+  }
+  return {objet:'PAAL — fabricant de stores, un échange ?',
+    corps:hello+'\n\nJe me permets de vous contacter pour '+nom+(ville?(' à '+ville):'')+'. PAAL fabrique en France des stores et protections solaires sur-mesure pour les pros comme vous, avec un vrai suivi.\n\nAuriez-vous 15 minutes pour en échanger ?\n\nBien à vous,\n-- Herman, PAAL',
+    action: le?('Relancer '+ (le.note?'sur : « '+le.note.slice(0,60).trim()+'… »':'(déjà contacté)')):'Premier appel de découverte (prospect à qualifier).'};
+}
+
+const map=L.map('map',{zoomControl:true,preferCanvas:false,minZoom:5,maxZoom:9}).setView([44.0,4.5],7);
+L.tileLayer('tiles/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap © CARTO · démo hors-ligne',minZoom:5,maxZoom:9,noWrap:true}).addTo(map);
+const cluster=L.markerClusterGroup({maxClusterRadius:50,
+  iconCreateFunction:c=>L.divIcon({html:`<div class="cl">${c.getChildCount()}</div>`,className:'',iconSize:[38,38]})});
+
+const scoreOf=p=>{let s=p.type==='Prospect'?34:14; if(p.tel)s+=24; if(p.contact)s+=20; if(p.email)s+=10; if(p.site)s+=6;
+  s+=Math.min(16,(p.echanges?.length||0)*8); return Math.min(100,s);};
+const facteursOf=p=>{const f={}; f[p.type==='Prospect'?"Prospect à convertir":"Client à fidéliser"]=p.type==='Prospect'?34:14;
+  f["Téléphone connu"]=p.tel?24:0; f["Contact identifié"]=p.contact?20:0; f["Email connu"]=p.email?10:0; f["Site web"]=p.site?6:0;
+  if(p.echanges?.length)f["Échanges en cours"]=Math.min(16,p.echanges.length*8); return f;};
+const nivColor=p=>p.type==='Prospect'?'prospect':'client';
+const dispName=p=>anon?`Entreprise #${p.id+1}`:p.nom;
+const mask=(v,n=3)=>anon&&v?('•'.repeat(Math.max(3,(''+v).length-n))+(''+v).slice(-n)):v;
+
+function load(){
+  {
+    const data=DATA;
+    PROS=data.filter(p=>p.lat);
+    document.getElementById('loading').remove();
+    document.getElementById('k-tot').textContent=data.length;
+    document.getElementById('k-pro').textContent=data.filter(p=>p.type==='Prospect').length;
+    document.getElementById('k-cli').textContent=data.filter(p=>p.type==='Client').length;
+    PROS.forEach(p=>{
+      const sz=p.type==='Prospect'?13:11;
+      const histo=(p.echanges&&p.echanges.length)?' histo':'';const ap=p.approx?' approx':'';
+      const m=L.marker([p.lat,p.lng],{icon:L.divIcon({html:`<div class="mk ${nivColor(p)}${histo}${ap}" style="--sz:${sz}px"></div>`,className:'',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]})});
+      m.on('click',()=>select(p.id)); MARK[p.id]=m; cluster.addLayer(m);
+    });
+    map.addLayer(cluster);
+    initControls();
+  }
+}
+(function(){const m=document.getElementById('mode');m.textContent='IA';m.className='mode ia';})();
+
+function select(id){
+  const p=PROS.find(x=>x.id===id); if(!p)return; current=p;
+  Object.values(MARK).forEach(m=>{const e=m.getElement()?.querySelector('.mk');e&&e.classList.remove('sel');});
+  const el=MARK[id]?.getElement()?.querySelector('.mk'); el&&el.classList.add('sel');
+  map.setView([p.lat,p.lng],9,{animate:true});
+  document.getElementById('drawer').classList.add('open');
+  render(p);
+}
+function render(p){
+  document.getElementById('pnom').textContent=dispName(p);
+  document.getElementById('pmeta').textContent=`${p.source} · ${p.ville||''} ${p.dpt?('('+p.dpt+')'):''}`;
+  const t=document.getElementById('ptype'); t.textContent=p.type; t.className='ptype '+(p.type==='Prospect'?'t-prospect':'t-client');
+  const c=document.getElementById('coords'); c.innerHTML='';
+  const rows=[["Adresse",p.adresse],["Contact",p.contact],["Téléphone",mask(p.tel)],["Email",mask(p.email)],["Site",p.site]];
+  rows.forEach(([k,v])=>{if(v){c.innerHTML+=`<span class="k">${k}</span><span class="v">${v}</span>`;}});
+  if(p.approx)c.innerHTML+=`<span class="k">Position</span><span class="v" style="color:var(--red)">≈ dépt ${p.dpt} (approximative)</span>`;
+  if(p.suivi)c.innerHTML+=`<span class="k">Statut</span><span class="v" style="color:var(--red)">${p.suivi}</span>`;
+  const sc=scoreOf(p); const col=sc>=70?getCss('--rouge-vif'):sc>=45?getCss('--tiede'):getCss('--froid');
+  const arc=document.getElementById('arc'); arc.style.stroke=col; setTimeout(()=>arc.style.strokeDashoffset=226-(226*sc/100),60);
+  let o=0,st=Math.max(1,Math.round(sc/24)); const sn=document.getElementById('pscore');
+  (function a(){o=Math.min(sc,o+st);sn.textContent=o;if(o<sc)setTimeout(a,26);})();
+  document.getElementById('pjust').innerHTML=p.type==='Prospect'
+    ? `<b>Prospect.</b> ${p.tel?'Coordonnées connues → ':''}à travailler en priorité de conquête.`
+    : `<b>Client PAAL.</b> Relation existante → relance de fidélisation / rebond.`;
+  const fc=document.getElementById('facteurs'); fc.innerHTML='';
+  Object.entries(facteursOf(p)).forEach(([k,v])=>{if(v<=0)return;const r=document.createElement('div');r.className='fac';
+    r.innerHTML=`<span class="l">${k}</span><span class="bar"><i></i></span><span class="v">+${v}</span>`;fc.appendChild(r);
+    setTimeout(()=>r.querySelector('i').style.width=(v/34*100)+'%',60);});
+  renderEch(p);
+  genRelance(p);
+  resetVal();
+}
+function resetVal(){
+  const vr=document.getElementById('valrow');
+  vr.innerHTML=`<span class="valnote">Rien n'est envoyé sans toi — l'IA prépare, tu valides.</span>`+
+    `<div class="valbtns"><button class="vbtn ghost" id="btnEdit">Modifier</button><button class="vbtn" id="btnValid">Valider &amp; envoyer</button></div>`;
+  document.getElementById('btnEdit').onclick=()=>{const c=document.getElementById('pcorps');const on=c.getAttribute('contenteditable')==='true';
+    c.setAttribute('contenteditable',on?'false':'true');document.getElementById('btnEdit').textContent=on?'Modifier':'Terminer';if(!on)c.focus();};
+  document.getElementById('btnValid').onclick=()=>{
+    if(!current)return;
+    const obj=document.getElementById('pobj').textContent.replace('Objet — ','').trim();
+    current.echanges=current.echanges||[];
+    current.echanges.push({date:todayFR(),canal:'Mail',note:'Relance envoyée après validation — « '+obj+' »'});
+    renderEch(current);
+    document.getElementById('pcorps').setAttribute('contenteditable','false');
+    vr.innerHTML='<div class="valdone">✓ <b>Validé et envoyé</b> — consigné dans le journal.</div>';
+  };
+}
+function renderEch(p){
+  const e=document.getElementById('ech');
+  if(!p.echanges||!p.echanges.length){e.innerHTML='<div class="ech-empty">Aucun échange enregistré. Ajoute le premier ci-dessous.</div>';return;}
+  e.innerHTML=p.echanges.map(x=>`<div class="item"><span class="d">${x.date}</span><span class="c">${x.canal}</span><div class="n">${x.note}</div></div>`).join('');
+}
+document.getElementById('eadd').onclick=()=>{
+  if(!current)return; const note=document.getElementById('enote').value.trim(); if(!note)return;
+  const canal=document.getElementById('ecanal').value;
+  current.echanges=current.echanges||[];
+  current.echanges.push({date:todayFR(),canal,note});
+  document.getElementById('enote').value=''; render(current);
+};
+document.getElementById('enote').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('eadd').click();});
+
+function typewriter(el,t,sp){el.textContent='';const c=document.createElement('span');c.className='cursor';el.after(c);let i=0;(function s(){if(i<t.length){el.textContent+=t[i++];setTimeout(s,sp);}else c.remove();})();}
+function genRelance(p){
+  document.getElementById('pobj').textContent=''; document.getElementById('pcorps').textContent='…'; document.getElementById('paction').textContent='';
+  setTimeout(()=>{
+    const r=localRelance(p);
+    document.getElementById('pobj').textContent="Objet — "+r.objet;
+    typewriter(document.getElementById('pcorps'),r.corps,8);
+    document.getElementById('paction').innerHTML='<b>Prochaine action —</b> '+r.action;
+  },560);
+}
+const getCss=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+document.getElementById('dx').onclick=()=>{document.getElementById('drawer').classList.remove('open');Object.values(MARK).forEach(m=>{const e=m.getElement()?.querySelector('.mk');e&&e.classList.remove('sel');});};
+
+// filtres + plan du jour
+const filt={statut:'tous',dpt:'tous',relancer:false,histo:false};
+function matchP(p){
+  if(filt.statut!=='tous'&&p.type!==filt.statut)return false;
+  if(filt.dpt!=='tous'&&(p.dpt||'')!==filt.dpt)return false;
+  if(filt.histo&&!(p.echanges&&p.echanges.length))return false;
+  if(filt.relancer&&!(p.type==='Prospect'&&(!p.echanges||!p.echanges.length)))return false;
+  return true;
+}
+function applyFilters(){
+  cluster.clearLayers();let n=0;
+  PROS.forEach(p=>{if(matchP(p)){cluster.addLayer(MARK[p.id]);n++;}});
+  document.getElementById('shownN').textContent=n;
+  document.getElementById('shownTxt').textContent=`${n} entreprise${n>1?'s':''} affichée${n>1?'s':''}`;
+  planDuJour();
+}
+function planDuJour(){
+  const top=PROS.filter(p=>matchP(p)&&p.type==='Prospect').map(p=>({p,s:scoreOf(p)})).sort((a,b)=>b.s-a.s).slice(0,10);
+  const el=document.getElementById('planList');
+  el.innerHTML=top.map((x,i)=>`<div class="plan-item" data-id="${x.p.id}"><span class="rank">${String(i+1).padStart(2,'0')}</span><div><div class="pn">${anon?('Entreprise #'+(x.p.id+1)):x.p.nom}</div><div class="pv">${x.p.ville||''} ${x.p.dpt?('· '+x.p.dpt):''}</div></div><span class="sc">${x.s}</span></div>`).join('')||'<div class="shown">Aucun prospect dans ce filtre.</div>';
+  el.querySelectorAll('.plan-item').forEach(it=>it.onclick=()=>select(+it.dataset.id));
+}
+function initControls(){
+  const dpts=[...new Set(PROS.map(p=>p.dpt).filter(Boolean))].sort((a,b)=>(parseInt(a)||99)-(parseInt(b)||99));
+  const sel=document.getElementById('fDpt');
+  dpts.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent='Dépt '+d;sel.appendChild(o);});
+  sel.onchange=()=>{filt.dpt=sel.value;applyFilters();};
+  document.querySelectorAll('#segStatut button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('#segStatut button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    filt.statut=b.dataset.v;applyFilters();});
+  document.getElementById('fRelancer').onchange=e=>{filt.relancer=e.target.checked;applyFilters();};
+  document.getElementById('fHisto').onchange=e=>{filt.histo=e.target.checked;applyFilters();};
+  applyFilters();
+}
+// séquence multicanal
+const STEPS=[
+ {j:"J+0",ic:"@",lab:"Mail d'introduction personnalisé",ca:"L'IA rédige, tu valides → envoi"},
+ {j:"J+3",ic:"in",lab:"Visite + message LinkedIn",ca:"Si pas de réponse au mail"},
+ {j:"J+6",ic:"@",lab:"Relance de valeur (cas client)",ca:"Autre angle, jamais du copier-coller"},
+ {j:"J+9",ic:"☎",lab:"Appel — créneau proposé par l'IA",ca:"Le canal qui convertit le mieux (ton terrain)"},
+ {j:"↩",ic:"✓",lab:"Le prospect répond",ca:"L'IA arrête tout et te passe le relais",stop:true},
+];
+function openSeq(){
+  if(!current)return;
+  document.getElementById('seqcb').textContent="→ "+dispName(current);
+  const box=document.getElementById('steps');box.innerHTML='';
+  const sqf=document.getElementById('sqf');sqf.classList.remove('on');
+  STEPS.forEach(s=>{const e=document.createElement('div');e.className='step'+(s.stop?' stop':'');
+    e.innerHTML=`<div class="ic">${s.ic}</div><div><div class="j">${s.j}</div><div class="lab">${s.lab}</div><div class="ca">${s.ca}</div></div>`;box.appendChild(e);});
+  document.getElementById('seq').style.display='flex';
+  const els=box.querySelectorAll('.step');
+  els.forEach((e,k)=>setTimeout(()=>e.classList.add('on'),300+k*720));
+  setTimeout(()=>sqf.classList.add('on'),300+els.length*720);
+}
+const closeSeq=()=>document.getElementById('seq').style.display='none';
+document.getElementById('lancer').onclick=openSeq;
+document.getElementById('seqx').onclick=closeSeq;
+document.getElementById('seqback').onclick=closeSeq;
+document.getElementById('seq').onclick=e=>{if(e.target.id==='seq')closeSeq();};
+
+// recherche
+const q=document.getElementById('q'),qres=document.getElementById('qres');
+q.addEventListener('input',()=>{const v=q.value.toLowerCase().trim();if(v.length<2){qres.style.display='none';return;}
+  const hits=PROS.filter(p=>p.nom.toLowerCase().includes(v)||(p.ville||'').toLowerCase().includes(v)).slice(0,12);
+  qres.innerHTML=hits.map(p=>`<b data-id="${p.id}">${anon?('Entreprise #'+(p.id+1)):p.nom} <span>${p.ville||''} · ${p.type}</span></b>`).join('');
+  qres.style.display=hits.length?'block':'none';
+  qres.querySelectorAll('b').forEach(b=>b.onclick=()=>{qres.style.display='none';q.value='';select(+b.dataset.id);});});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))qres.style.display='none';});
+
+// anonymiser
+document.getElementById('anon').onclick=function(){anon=!anon;this.classList.toggle('on',anon);
+  this.textContent=anon?'Anonymisé':'Anonymiser'; if(current)render(current); if(PROS.length)planDuJour();};
+
+load();
+</script>
+</body>
+</html>
