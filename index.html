@@ -279,11 +279,11 @@ function localRelance(p){
   const suite=le?(' suite à notre dernier échange du '+le.date):'';
   if(p.type==='Client'){
     return {objet:'PAAL — on refait un point, '+nom+' ?',
-      corps:hello+'\n\nJe reviens vers vous'+suite+' pour '+nom+' : avez-vous des besoins à venir sur les stores et protections solaires sur lesquels PAAL pourrait vous accompagner ? Je peux préparer une offre ou caler un point rapide.\n\nUn créneau de 15 minutes cette semaine ?\n\nBien à vous,\n-- Herman, PAAL',
+      corps:hello+'\n\nJe reviens vers vous'+suite+' pour '+nom+' : avez-vous des besoins à venir sur les systèmes aluminium (volets, protections solaires) sur lesquels PAAL pourrait vous accompagner ? Je peux préparer une offre ou caler un point rapide.\n\nUn créneau de 15 minutes cette semaine ?\n\nBien à vous,\n-- Herman, PAAL',
       action: le?('Reprendre le fil : « '+ (le.note||'').slice(0,70).trim() +'… »'):'Appeler pour rebondir sur les besoins en cours (client connu).'};
   }
-  return {objet:'PAAL — fabricant de stores, un échange ?',
-    corps:hello+'\n\nJe me permets de vous contacter pour '+nom+(ville?(' à '+ville):'')+'. PAAL fabrique en France des stores et protections solaires sur-mesure pour les pros comme vous, avec un vrai suivi.\n\nAuriez-vous 15 minutes pour en échanger ?\n\nBien à vous,\n-- Herman, PAAL',
+  return {objet:'PAAL — concepteur gammiste alu, un échange ?',
+    corps:hello+'\n\nJe me permets de vous contacter pour '+nom+(ville?(' à '+ville):'')+'. PAAL conçoit et fournit en France des systèmes aluminium sur-mesure (volets, protections solaires) pour les pros comme vous, avec un vrai suivi.\n\nAuriez-vous 15 minutes pour en échanger ?\n\nBien à vous,\n-- Herman, PAAL',
     action: le?('Relancer '+ (le.note?'sur : « '+le.note.slice(0,60).trim()+'… »':'(déjà contacté)')):'Premier appel de découverte (prospect à qualifier).'};
 }
 
