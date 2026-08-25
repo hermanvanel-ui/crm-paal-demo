@@ -170,6 +170,35 @@
   .sqf.on{opacity:1}.sqf b{color:var(--ink)}.sqf .k{font-family:var(--mono);color:var(--ink);font-size:15px}
   .sqf .bk{margin-left:auto;background:none;border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:8px 13px;cursor:pointer;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em}
   .sqf .bk:hover{border-color:var(--red);color:var(--red)}
+  #journal{position:fixed;inset:0;z-index:1400;background:rgba(30,30,28,.44);display:none;align-items:flex-start;justify-content:center;padding:74px 24px 24px}
+  .jbox{width:100%;max-width:700px;max-height:calc(100vh - 110px);background:var(--card);border:1px solid var(--line2);border-radius:8px;overflow:hidden;box-shadow:0 20px 50px rgba(20,20,20,.25);display:flex;flex-direction:column}
+  .jbox .jh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px}
+  .jbox .jh .jn{margin-left:auto;font-family:var(--mono);color:var(--red);font-size:11px;letter-spacing:.04em}
+  .jbox .jx{background:none;border:none;color:var(--mut);font-size:17px;cursor:pointer;font-family:var(--mono)}
+  .jbox .jx:hover{color:var(--ink)}
+  #journalList{overflow-y:auto;padding:2px 0}
+  .jrow{display:flex;gap:12px;align-items:flex-start;padding:11px 20px;border-top:1px solid var(--line);cursor:pointer}
+  .jrow:first-child{border-top:none}
+  .jrow:hover{background:var(--bg)}
+  .jrow .jd{font-family:var(--mono);font-size:10.5px;color:var(--mut2);min-width:80px;padding-top:1px;letter-spacing:.03em}
+  .jrow .jt{flex:1;min-width:0}
+  .jrow .je{font-size:12.5px;font-weight:600;color:var(--ink)}
+  .jrow:hover .je{color:var(--red)}
+  .jrow .jc{font-family:var(--mono);font-weight:400;color:var(--red);font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;margin-left:7px}
+  .jrow .jnote{font-size:12px;color:var(--slate);margin-top:3px;line-height:1.4}
+  #cerveau{position:fixed;inset:58px 0 0 0;z-index:1350;background:radial-gradient(1200px 800px at 50% 45%,#15171C 0%,#0C0D10 70%);display:none}
+  #brainCanvas{display:block;width:100%;height:100%;cursor:grab}
+  #brainCanvas.drag{cursor:grabbing}
+  .brainhead{position:absolute;top:18px;left:22px;z-index:2}
+  .brainhead .bt{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7E8590}
+  .brainhead .bs{font-size:13px;color:#C6CBD2;margin-top:5px;max-width:330px;line-height:1.45}
+  .brainx{position:absolute;top:18px;right:22px;z-index:2;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#ECEBE7;border-radius:8px;padding:8px 13px;cursor:pointer;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em}
+  .brainx:hover{background:rgba(255,255,255,.13)}
+  .brainlegend{position:absolute;bottom:20px;left:22px;z-index:2;display:flex;gap:18px;font-family:var(--mono);font-size:10.5px;color:#9AA0A6}
+  .brainlegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}
+  .brainhint{position:absolute;bottom:20px;right:22px;z-index:2;font-family:var(--mono);font-size:10px;color:#5E646E;letter-spacing:.04em;text-transform:uppercase}
+  .braintip{position:absolute;z-index:3;pointer-events:none;background:#1A1C20;border:1px solid rgba(255,255,255,.14);color:#ECEBE7;border-radius:7px;padding:7px 10px;font-size:12px;font-weight:600;display:none;max-width:250px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .braintip .tc{font-family:var(--mono);font-size:9.5px;font-weight:400;color:#8A9099;text-transform:uppercase;letter-spacing:.06em;margin-top:3px}
 </style>
 </head>
 <body>
@@ -182,6 +211,8 @@
     <div class="kpi"><span class="n p" id="k-pro">…</span><span class="l">prospects</span></div>
     <div class="kpi"><span class="n c" id="k-cli">…</span><span class="l">clients</span></div>
     <div class="toggle" id="anon">Anonymiser</div>
+    <div class="toggle" id="journalBtn">Journal</div>
+    <div class="toggle" id="brainBtn">Cerveau</div>
     <div class="mode" id="mode">…</div>
   </div>
 </header>
@@ -259,6 +290,22 @@
       <div class="steps" id="steps"></div>
       <div class="sqf" id="sqf"><span class="k">✓</span><span><b>Le prospect a répondu.</b> L'IA stoppe la séquence et te passe le relais.</span><button class="bk" id="seqback">Retour</button></div>
     </div>
+  </div>
+</div>
+
+<div id="cerveau">
+  <div class="brainhead"><div class="bt">Cerveau — réseau de prospection</div><div class="bs">Chaque entreprise est un nœud, relié à son territoire. Comme un second cerveau.</div></div>
+  <button class="brainx" id="brainX">✕ Fermer</button>
+  <div class="brainlegend"><span><i style="background:#D41217"></i>Prospect</span><span><i style="background:#E8E8E8"></i>Client</span><span><i style="background:#5B6472"></i>Territoire</span></div>
+  <div class="brainhint">molette : zoom · glisser : déplacer · clic sur un nœud : ouvrir la fiche</div>
+  <div class="braintip" id="brainTip"></div>
+  <canvas id="brainCanvas"></canvas>
+</div>
+
+<div id="journal">
+  <div class="jbox">
+    <div class="jh"><span class="eyebrow">Journal des échanges — archive</span><span class="jn" id="journalN"></span><button class="jx" id="journalX">✕</button></div>
+    <div id="journalList"></div>
   </div>
 </div>
 
@@ -468,6 +515,98 @@ document.addEventListener('click',e=>{if(!e.target.closest('.search'))qres.style
 // anonymiser
 document.getElementById('anon').onclick=function(){anon=!anon;this.classList.toggle('on',anon);
   this.textContent=anon?'Anonymisé':'Anonymiser'; if(current)render(current); if(PROS.length)planDuJour();};
+
+// journal global des échanges (archive de toute l'activité consignée)
+function jParseDate(d){const m=(d||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?(+m[3])*10000+(+m[2])*100+(+m[1]):0;}
+function openJournal(){
+  const rows=[];
+  PROS.forEach(p=>{(p.echanges||[]).forEach(e=>rows.push({e,p}));});
+  rows.sort((a,b)=>jParseDate(b.e.date)-jParseDate(a.e.date));
+  document.getElementById('journalN').textContent=rows.length+' échange'+(rows.length>1?'s':'')+' consigné'+(rows.length>1?'s':'');
+  const jl=document.getElementById('journalList');
+  jl.innerHTML=rows.map(r=>`<div class="jrow" data-id="${r.p.id}"><div class="jd">${r.e.date||''}</div><div class="jt"><div class="je">${anon?('Entreprise #'+(r.p.id+1)):r.p.nom}<span class="jc">${r.e.canal||''}</span></div><div class="jnote">${(r.e.note||'').slice(0,160)}</div></div></div>`).join('')
+    || '<div class="shown" style="padding:22px">Aucun échange consigné pour l\'instant.</div>';
+  jl.querySelectorAll('.jrow').forEach(it=>it.onclick=()=>{document.getElementById('journal').style.display='none';select(+it.dataset.id);});
+  document.getElementById('journal').style.display='flex';
+}
+document.getElementById('journalBtn').onclick=openJournal;
+document.getElementById('journalX').onclick=()=>document.getElementById('journal').style.display='none';
+document.getElementById('journal').onclick=e=>{if(e.target.id==='journal')document.getElementById('journal').style.display='none';};
+
+// ===== CERVEAU — graphe force-directed (style Obsidian), offline, sans dépendance =====
+let brainBuilt=false,brainNodes=[],brainLinks=[],brainView={x:0,y:0,s:.9},brainHover=null,brainDrag=null;
+function buildBrain(){
+  const center={type:'center',label:'PAAL',x:0,y:0,vx:0,vy:0,fixed:true};
+  const depts={};brainNodes=[center];brainLinks=[];
+  const dptList=[...new Set(PROS.map(p=>p.dpt||'—'))].sort((a,b)=>(parseInt(a)||99)-(parseInt(b)||99));
+  dptList.forEach((dp,i)=>{const a=i/dptList.length*Math.PI*2,R=360;depts[dp]={type:'dept',label:dp,count:0,x:Math.cos(a)*R,y:Math.sin(a)*R,vx:0,vy:0};brainNodes.push(depts[dp]);brainLinks.push([center,depts[dp],300]);});
+  PROS.forEach(p=>{
+    const dp=p.dpt||'—',D=depts[dp];D.count++;
+    const a=Math.random()*Math.PI*2,r=18+Math.random()*34;
+    const n={type:p.type,label:p.nom,pid:p.id,dept:D,x:D.x+Math.cos(a)*r,y:D.y+Math.sin(a)*r,vx:0,vy:0};
+    brainNodes.push(n);brainLinks.push([D,n,30]);
+  });
+  const N=brainNodes.length;
+  for(let it=0;it<220;it++){
+    for(let i=0;i<N;i++){const a=brainNodes[i];for(let j=i+1;j<N;j++){const b=brainNodes[j];let dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy;if(d2>40000)continue;if(d2<.01)d2=.01;const d=Math.sqrt(d2),f=140/d2;dx/=d;dy/=d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f;}}
+    brainLinks.forEach(l=>{const a=l[0],b=l[1],L=l[2];let dx=b.x-a.x,dy=b.y-a.y;const d=Math.sqrt(dx*dx+dy*dy)||.01,f=(d-L)*(a.type==='center'?.006:.03);dx/=d;dy/=d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f;});
+    brainNodes.forEach(n=>{if(n.fixed){n.x=0;n.y=0;n.vx=0;n.vy=0;return;}n.vx+=(-n.x)*.0006;n.vy+=(-n.y)*.0006;n.vx*=.82;n.vy*=.82;n.x+=n.vx;n.y+=n.vy;});
+  }
+  brainBuilt=true;
+}
+function brainColor(n){return n.type==='Prospect'?'#D41217':n.type==='Client'?'#E8E8E8':n.type==='center'?'#D41217':'#8A929E';}
+function brainR(n){return n.type==='center'?13:n.type==='dept'?6.5:2.2;}
+function brainCoords(){const c=document.getElementById('brainCanvas');return {ox:c.clientWidth/2+brainView.x,oy:c.clientHeight/2+brainView.y,s:brainView.s};}
+function brainResize(){const c=document.getElementById('brainCanvas');const dpr=window.devicePixelRatio||1;c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;c._dpr=dpr;}
+function brainDraw(){
+  const c=document.getElementById('brainCanvas');if(!c)return;const ctx=c.getContext('2d'),dpr=c._dpr||1;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,c.clientWidth,c.clientHeight);
+  const co=brainCoords(),X=n=>co.ox+n.x*co.s,Y=n=>co.oy+n.y*co.s;
+  let hl=null;if(brainHover){if(brainHover.type==='dept')hl=brainHover;else if(brainHover.dept)hl=brainHover.dept;}
+  // liens
+  brainLinks.forEach(l=>{const on=hl&&(l[0]===hl||l[1]===hl);ctx.strokeStyle=on?'rgba(212,18,23,.45)':'rgba(255,255,255,.028)';ctx.lineWidth=on?1.1:0.7;ctx.beginPath();ctx.moveTo(X(l[0]),Y(l[0]));ctx.lineTo(X(l[1]),Y(l[1]));ctx.stroke();});
+  // entreprises (satellites, atténuées sauf grappe survolée)
+  brainNodes.forEach(n=>{if(n.type==='center'||n.type==='dept')return;const inHl=hl&&n.dept===hl,isH=n===brainHover;const base=n.type==='Prospect'?'212,18,23':'232,232,232';ctx.fillStyle='rgba('+base+','+(isH?1:inHl?.95:hl?.14:.42)+')';const rr=isH?4:inHl?2.9:2.2;if(isH){ctx.shadowColor='rgb('+base+')';ctx.shadowBlur=14;}else ctx.shadowBlur=0;ctx.beginPath();ctx.arc(X(n),Y(n),rr,0,7);ctx.fill();});
+  ctx.shadowBlur=0;
+  // départements + centre (au-dessus)
+  brainNodes.forEach(n=>{if(n.type!=='dept'&&n.type!=='center')return;const isC=n.type==='center';const col=isC?'#D41217':'#8A929E';const rr=isC?13:(hl===n?8.5:6.5);if(isC||hl===n){ctx.shadowColor=isC?'#D41217':'#C6CBD2';ctx.shadowBlur=16;}else ctx.shadowBlur=0;ctx.fillStyle=isC?col:(hl===n?'#D9DDE2':'#8A929E');ctx.beginPath();ctx.arc(X(n),Y(n),rr,0,7);ctx.fill();});
+  ctx.shadowBlur=0;ctx.textAlign='center';
+  // libellés : PAAL + TOUS les départements (toujours lisibles)
+  brainNodes.forEach(n=>{
+    if(n.type==='center'){ctx.font='700 13px ui-monospace,monospace';ctx.fillStyle='#fff';ctx.fillText('PAAL',X(n),Y(n)-19);}
+    else if(n.type==='dept'){ctx.font=(hl===n?'700 12px':'11px')+' ui-monospace,monospace';ctx.fillStyle=hl===n?'#fff':'#9AA2AE';ctx.fillText(n.label,X(n),Y(n)-11);}
+  });
+  if(brainHover&&brainHover.pid!=null){ctx.font='11px ui-monospace,monospace';ctx.fillStyle='#ECEBE7';ctx.fillText(anon?('Entreprise #'+(brainHover.pid+1)):brainHover.label,X(brainHover),Y(brainHover)-8);}
+}
+function brainHit(mx,my){const co=brainCoords();let best=null,bd=1e9;brainNodes.forEach(n=>{const dx=co.ox+n.x*co.s-mx,dy=co.oy+n.y*co.s-my,d=dx*dx+dy*dy,rr=Math.pow(brainR(n)+6,2);if(d<rr&&d<bd){bd=d;best=n;}});return best;}
+function brainFit(){const c=document.getElementById('brainCanvas');let m=1;brainNodes.forEach(n=>{const d=Math.hypot(n.x,n.y);if(d>m)m=d;});brainView={x:0,y:0,s:Math.min(1.6,(Math.min(c.clientWidth,c.clientHeight)*0.46)/m)};}
+function openBrain(){
+  const ov=document.getElementById('cerveau');ov.style.display='block';brainResize();
+  const sub=ov.querySelector('.bs');
+  if(!brainBuilt){sub.textContent='Construction du cerveau…';setTimeout(()=>{buildBrain();brainFit();sub.textContent='PAAL au centre, un lobe par département. Survole un département pour isoler ses entreprises.';brainDraw();},30);}
+  else brainDraw();
+}
+function closeBrain(){document.getElementById('cerveau').style.display='none';document.getElementById('brainTip').style.display='none';}
+(function brainInit(){
+  const c=document.getElementById('brainCanvas');if(!c)return;
+  document.getElementById('brainBtn').onclick=openBrain;
+  document.getElementById('brainX').onclick=closeBrain;
+  c.addEventListener('mousedown',e=>{brainDrag={x:e.clientX,y:e.clientY,vx:brainView.x,vy:brainView.y};c.classList.add('drag');});
+  window.addEventListener('mouseup',()=>{if(brainDrag){brainDrag=null;c.classList.remove('drag');}});
+  c.addEventListener('mousemove',e=>{
+    const r=c.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,tip=document.getElementById('brainTip');
+    if(brainDrag){brainView.x=brainDrag.vx+(e.clientX-brainDrag.x);brainView.y=brainDrag.vy+(e.clientY-brainDrag.y);brainDraw();return;}
+    const h=brainHit(mx,my);if(h!==brainHover){brainHover=h;brainDraw();}
+    if(h){tip.style.display='block';tip.style.left=(mx+16)+'px';tip.style.top=(my+16)+'px';
+      if(h.type==='dept')tip.innerHTML='Département '+h.label+'<div class="tc">'+h.count+' entreprise'+(h.count>1?'s':'')+'</div>';
+      else if(h.type==='center')tip.innerHTML='PAAL<div class="tc">'+PROS.length+' entreprises · '+[...new Set(PROS.map(x=>x.dpt))].length+' départements</div>';
+      else{const p=PROS.find(x=>x.id===h.pid);tip.innerHTML=(anon?('Entreprise #'+(h.pid+1)):h.label)+(p?('<div class="tc">'+h.type+' · '+(p.ville||'')+' '+(p.dpt?('('+p.dpt+')'):'')+'</div>'):'');}}
+    else tip.style.display='none';
+  });
+  c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,co=brainCoords();const wx=(mx-co.ox)/co.s,wy=(my-co.oy)/co.s,ns=Math.max(.3,Math.min(4,co.s*(e.deltaY<0?1.12:.89)));brainView.s=ns;brainView.x=mx-c.clientWidth/2-wx*ns;brainView.y=my-c.clientHeight/2-wy*ns;brainDraw();},{passive:false});
+  c.addEventListener('click',e=>{const r=c.getBoundingClientRect(),h=brainHit(e.clientX-r.left,e.clientY-r.top);if(h&&h.pid!=null){closeBrain();select(h.pid);}});
+  window.addEventListener('resize',()=>{if(document.getElementById('cerveau').style.display==='block'){brainResize();brainDraw();}});
+})();
 
 load();
 </script>
