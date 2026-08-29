@@ -199,6 +199,38 @@
   .brainhint{position:absolute;bottom:20px;right:22px;z-index:2;font-family:var(--mono);font-size:10px;color:#5E646E;letter-spacing:.04em;text-transform:uppercase}
   .braintip{position:absolute;z-index:3;pointer-events:none;background:#1A1C20;border:1px solid rgba(255,255,255,.14);color:#ECEBE7;border-radius:7px;padding:7px 10px;font-size:12px;font-weight:600;display:none;max-width:250px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
   .braintip .tc{font-family:var(--mono);font-size:9.5px;font-weight:400;color:#8A9099;text-transform:uppercase;letter-spacing:.06em;margin-top:3px}
+  #analytics{position:fixed;inset:58px 0 0 0;z-index:1360;background:var(--bg);display:none;overflow:auto}
+  .ana-head{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:13px 22px;z-index:2}
+  .ana-filters{display:flex;align-items:center;gap:12px;margin-left:6px;flex-wrap:wrap}
+  .ana-filters .seg{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+  .ana-filters .seg button{background:var(--card);border:none;border-right:1px solid var(--line2);color:var(--mut);padding:7px 12px;font-size:10.5px;cursor:pointer;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+  .ana-filters .seg button:last-child{border-right:none}.ana-filters .seg button.on{background:var(--red);color:#fff}
+  .ana-filters select{background:var(--card);border:1px solid var(--line2);border-radius:8px;color:var(--ink);padding:7px 10px;font-size:12px;font-family:var(--sans)}
+  .ana-filters label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--slate);cursor:pointer}.ana-filters input{accent-color:var(--red)}
+  .ana-x{margin-left:auto;background:none;border:none;color:var(--mut);font-size:17px;cursor:pointer;font-family:var(--mono)}.ana-x:hover{color:var(--ink)}
+  .ana-body{padding:22px;max-width:1180px;margin:0 auto}
+  .kpirow{display:grid;grid-template-columns:repeat(6,1fr);gap:13px;margin-bottom:20px}
+  .kpi-c{background:var(--card);border-top:3px solid var(--red);padding:15px 15px;box-shadow:var(--shadow)}
+  .kpi-c .n{font-family:var(--sans);font-weight:700;font-size:29px;letter-spacing:-.01em;color:var(--ink);line-height:1}
+  .kpi-c .l{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);margin-top:8px}
+  .ana-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+  .ana-panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;box-shadow:var(--shadow)}
+  .ana-panel h3{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .ana-panel h3::before{content:"";width:20px;height:2px;background:var(--red)}
+  .hbar{display:flex;align-items:center;gap:10px;margin:7px 0}
+  .hbar .hl{width:92px;flex:none;color:var(--slate);font-family:var(--mono);font-size:11px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hbar .ht{flex:1;height:15px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+  .hbar .ht i{display:block;height:100%;background:var(--red)}
+  .hbar .hv{width:40px;text-align:right;font-family:var(--mono);font-size:11px;color:var(--ink)}
+  .splitbar{display:flex;height:66px;border-radius:6px;overflow:hidden}
+  .splitbar .sp{display:flex;flex-direction:column;justify-content:center;padding:0 16px;color:#fff;min-width:0}
+  .splitbar .pro{background:var(--red)}.splitbar .cli{background:var(--client)}
+  .splitbar .sl{font-family:var(--mono);font-size:10px;opacity:.9;text-transform:uppercase;letter-spacing:.08em}
+  .splitbar .sn{font-weight:700;font-size:20px;font-family:var(--sans)}
+  .vbars{display:flex;align-items:flex-end;gap:5px;height:150px;border-bottom:1px solid var(--line2);padding-top:6px}
+  .vbars .vb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .vbars .vb i{width:66%;background:var(--red);min-height:2px}
+  .vbars .vb span{font-family:var(--mono);font-size:8px;color:var(--mut2);margin-top:6px;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -213,6 +245,7 @@
     <div class="toggle" id="anon">Anonymiser</div>
     <div class="toggle" id="journalBtn">Journal</div>
     <div class="toggle" id="brainBtn">Cerveau</div>
+    <div class="toggle" id="anaBtn">Analytics</div>
     <div class="mode" id="mode">…</div>
   </div>
 </header>
@@ -289,6 +322,27 @@
       <div class="intro"><b>Chaque message part en brouillon — tu valides avant tout envoi.</b> L'IA déclenche les bons canaux, au bon rythme, et <b>s'arrête d'elle-même</b> dès que le prospect répond. Elle prépare ; l'humain garde la main.</div>
       <div class="steps" id="steps"></div>
       <div class="sqf" id="sqf"><span class="k">✓</span><span><b>Le prospect a répondu.</b> L'IA stoppe la séquence et te passe le relais.</span><button class="bk" id="seqback">Retour</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="analytics">
+  <div class="ana-head">
+    <span class="eyebrow">Analytics — prospection</span>
+    <div class="ana-filters">
+      <div class="seg" id="anaSeg"><button data-v="tous" class="on">Tous</button><button data-v="Prospect">Prospects</button><button data-v="Client">Clients</button></div>
+      <select id="anaDpt"><option value="tous">Tous départements</option></select>
+      <label><input type="checkbox" id="anaHisto"> Avec historique d'appels</label>
+    </div>
+    <button class="ana-x" id="anaX">✕</button>
+  </div>
+  <div class="ana-body">
+    <div class="kpirow" id="anaKpis"></div>
+    <div class="ana-grid">
+      <div class="ana-panel"><h3>Prospects vs Clients</h3><div id="anaMix"></div></div>
+      <div class="ana-panel"><h3>Top départements</h3><div id="anaDepts"></div></div>
+      <div class="ana-panel"><h3>Échanges par mois</h3><div id="anaMonths"></div></div>
+      <div class="ana-panel"><h3>Canaux d'échange</h3><div id="anaCanaux"></div></div>
     </div>
   </div>
 </div>
@@ -607,6 +661,46 @@ function closeBrain(){document.getElementById('cerveau').style.display='none';do
   c.addEventListener('click',e=>{const r=c.getBoundingClientRect(),h=brainHit(e.clientX-r.left,e.clientY-r.top);if(h&&h.pid!=null){const dr=document.getElementById('drawer');dr.style.zIndex=1360;document.getElementById('brainTip').style.display='none';select(h.pid);}});
   window.addEventListener('resize',()=>{if(document.getElementById('cerveau').style.display==='block'){brainResize();brainDraw();}});
 })();
+
+// ===== ANALYTICS — page de stats filtrables =====
+const anaFilt={type:'tous',dpt:'tous',histo:false};
+function anaMatch(p){
+  if(anaFilt.type!=='tous'&&p.type!==anaFilt.type)return false;
+  if(anaFilt.dpt!=='tous'&&(p.dpt||'')!==anaFilt.dpt)return false;
+  if(anaFilt.histo&&!(p.echanges&&p.echanges.length))return false;
+  return true;
+}
+function anaMonthKey(d){const m=(d||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+'-'+m[2].padStart(2,'0'):null;}
+function anaRender(){
+  const F=PROS.filter(anaMatch);
+  const pro=F.filter(p=>p.type==='Prospect').length, cli=F.filter(p=>p.type==='Client').length;
+  const withH=F.filter(p=>p.echanges&&p.echanges.length).length;
+  let ech=0; F.forEach(p=>ech+=(p.echanges?p.echanges.length:0));
+  const depts=[...new Set(F.map(p=>p.dpt).filter(Boolean))];
+  const kpis=[[F.length,'Entreprises'],[pro,'Prospects'],[cli,'Clients'],[depts.length,'Départements'],[withH,'Avec historique'],[ech,'Échanges']];
+  document.getElementById('anaKpis').innerHTML=kpis.map(k=>`<div class="kpi-c"><div class="n">${k[0]}</div><div class="l">${k[1]}</div></div>`).join('');
+  const tot=Math.max(1,pro+cli);
+  document.getElementById('anaMix').innerHTML=`<div class="splitbar"><div class="sp pro" style="flex:0 0 ${Math.max(12,Math.round(pro/tot*100))}%"><span class="sl">Prospects</span><span class="sn">${pro}</span></div><div class="sp cli" style="flex:0 0 ${Math.max(12,Math.round(cli/tot*100))}%"><span class="sl">Clients</span><span class="sn">${cli}</span></div></div>`;
+  const dc={}; F.forEach(p=>{if(p.dpt)dc[p.dpt]=(dc[p.dpt]||0)+1;});
+  const top=Object.entries(dc).sort((a,b)=>b[1]-a[1]).slice(0,8); const dmax=Math.max(1,...top.map(x=>x[1]));
+  document.getElementById('anaDepts').innerHTML=top.map(([d,n])=>`<div class="hbar"><span class="hl">Dépt ${d}</span><span class="ht"><i style="width:${Math.round(n/dmax*100)}%"></i></span><span class="hv">${n}</span></div>`).join('')||'<div class="shown">—</div>';
+  const mc={}; F.forEach(p=>(p.echanges||[]).forEach(e=>{const k=anaMonthKey(e.date);if(k)mc[k]=(mc[k]||0)+1;}));
+  const months=Object.entries(mc).sort((a,b)=>a[0]<b[0]?-1:1).slice(-12); const mmax=Math.max(1,...months.map(x=>x[1]));
+  document.getElementById('anaMonths').innerHTML=`<div class="vbars">${months.map(([k,n])=>`<div class="vb" title="${k} : ${n}"><i style="height:${Math.round(n/mmax*100)}%"></i><span>${k.slice(2)}</span></div>`).join('')||'<div class="shown" style="align-self:center">Aucun échange sur ce filtre</div>'}</div>`;
+  const cc={}; F.forEach(p=>(p.echanges||[]).forEach(e=>{const c=e.canal||'Autre';cc[c]=(cc[c]||0)+1;}));
+  const cans=Object.entries(cc).sort((a,b)=>b[1]-a[1]); const cmax=Math.max(1,...cans.map(x=>x[1]));
+  document.getElementById('anaCanaux').innerHTML=cans.map(([c,n])=>`<div class="hbar"><span class="hl">${c}</span><span class="ht"><i style="width:${Math.round(n/cmax*100)}%"></i></span><span class="hv">${n}</span></div>`).join('')||'<div class="shown">—</div>';
+}
+function openAna(){
+  const sel=document.getElementById('anaDpt');
+  if(sel.options.length<=1){const dpts=[...new Set(PROS.map(p=>p.dpt).filter(Boolean))].sort((a,b)=>(parseInt(a)||99)-(parseInt(b)||99));dpts.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent='Dépt '+d;sel.appendChild(o);});}
+  document.getElementById('analytics').style.display='block';anaRender();
+}
+document.getElementById('anaBtn').onclick=openAna;
+document.getElementById('anaX').onclick=()=>document.getElementById('analytics').style.display='none';
+document.querySelectorAll('#anaSeg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#anaSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');anaFilt.type=b.dataset.v;anaRender();});
+document.getElementById('anaDpt').onchange=e=>{anaFilt.dpt=e.target.value;anaRender();};
+document.getElementById('anaHisto').onchange=e=>{anaFilt.histo=e.target.checked;anaRender();};
 
 load();
 </script>
